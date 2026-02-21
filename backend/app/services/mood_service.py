@@ -36,13 +36,15 @@ Return ONLY a valid JSON object with exactly these fields:
 - "mood": one of {valid_moods}
 - "intensity": a float between 0.0 and 1.0 indicating how strong the mood is
 - "risk_of_binge": a float between 0.0 and 1.0 indicating the likelihood of emotional/binge eating
+- "search_queries": a list of 3-5 highly relevant, distinct search queries for Swiggy (e.g., ["finger food", "wraps", "pizza slice", "snacks"]) based on their specific food cravings. Cover both specific items they asked for and broader related categories.
 
 Rules:
 1. Choose the SINGLE most dominant mood.
 2. "Gym" means the user is in a fitness / post-workout mindset.
 3. "intensity" of 1.0 = extreme, 0.0 = barely noticeable.
 4. "risk_of_binge" should be higher for Stress, Lonely, and Tired moods.
-5. Return ONLY the JSON object, no markdown, no explanation.
+5. "search_queries" MUST be optimized for a food delivery app search bar. Broaden out if the request is very specific so we don't return 0 results.
+6. Return ONLY the JSON object, no markdown, no explanation.
 
 JSON:
 """.strip()
@@ -114,14 +116,18 @@ def _parse_mood_response(raw: str) -> dict:
         "mood": data["mood"],
         "intensity": float(data["intensity"]),
         "risk_of_binge": float(data["risk_of_binge"]),
+        "search_queries": [str(q).strip() for q in data.get("search_queries", []) if str(q).strip()],
     }
 
 
 def _validate_mood_data(data: dict) -> None:
     """Ensure the parsed dict contains valid mood fields."""
-    missing = {"mood", "intensity", "risk_of_binge"} - set(data.keys())
+    missing = {"mood", "intensity", "risk_of_binge", "search_queries"} - set(data.keys())
     if missing:
         raise MoodAnalysisError(f"Missing fields in LLM response: {missing}")
+
+    if not isinstance(data.get("search_queries"), list):
+        raise MoodAnalysisError("'search_queries' must be a list of strings.")
 
     if data["mood"] not in VALID_MOODS:
         raise MoodAnalysisError(

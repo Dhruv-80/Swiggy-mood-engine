@@ -147,8 +147,25 @@ def recommend_route():
 
     # ── Step 2: Search Swiggy via MCP ─────────────────────────────
     # Strategy: search_restaurants → pick top 3 → search_menu in each
-    queries = [custom_query] if custom_query else _get_food_queries_for_mood(mood_data["mood"])
-    search_query = queries[0]
+    llm_queries = mood_data.get("search_queries", [])
+    if not isinstance(llm_queries, list):
+        llm_queries = []
+    
+    # Priority: 1. User specified query, 2. LLM specifically extracted queries, 3. Hardcoded mood fallbacks
+    queries = []
+    if custom_query:
+        queries.append(custom_query)
+        
+    for lq in llm_queries:
+        if lq and lq not in queries:
+            queries.append(lq)
+            
+    fallback_queries = _get_food_queries_for_mood(mood_data["mood"])
+    for fq in fallback_queries:
+        if fq and fq not in queries:
+            queries.append(fq)
+            
+    search_query = queries[0] if queries else "meals"
 
     all_items = []
     client = MCPClient()
