@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+backend/venv/
+backend/__pycache__/
+*.pyc
+
+# Environment & Sensitive Data
+.env
+backend/.env
+session.json
+
+# Logs & Temp Files
+*.log
+/tmp/
+npm-debug.log*
+
+# Media & Recordings (Flow recordings)
+*.mp4
+*.webm
+*.mov
+*.webp
+*.gif
+
+# IDE / OS Files
+.DS_Store
+.vscode/
+.idea/
+*.db
+*.sqlite
+*.sqlite3

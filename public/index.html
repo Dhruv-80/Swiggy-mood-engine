@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Swiggy MCP Proxy</title>
+    <style>
+        :root {
+            --swiggy-orange: #fc8019;
+            --swiggy-dark: #282c3f;
+            --white: #ffffff;
+            --gray: #93959f;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f4f4f5;
+            color: var(--swiggy-dark);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .container {
+            background: var(--white);
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+        }
+        h1 { margin-bottom: 0.5rem; font-size: 1.5rem; }
+        p { color: var(--gray); margin-bottom: 2rem; }
+        .status-badge {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            margin-bottom: 2rem;
+        }
+        .status-authenticated { background: #e6fcf5; color: #0ca678; }
+        .status-unauthenticated { background: #fff5f5; color: #fa5252; }
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 1rem;
+            background: var(--swiggy-orange);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 700;
+            transition: transform 0.2s, background 0.2s;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .btn:hover { background: #e67316; transform: translateY(-2px); }
+        .btn:active { transform: translateY(0); }
+        .test-section {
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid #eee;
+            text-align: left;
+            display: none;
+        }
+        #results {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            white-space: pre-wrap;
+            margin-top: 1rem;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Swiggy MCP Proxy</h1>
+        <p>Connect your Swiggy account to use MCP tools</p>
+        
+        <div id="status" class="status-badge status-unauthenticated">Checking status...</div>
+        
+        <a href="/auth/start" id="loginBtn" class="btn">Login with Swiggy</a>
+        
+        <div id="testDrive" class="test-section">
+            <h3>Test Connection</h3>
+            <button onclick="testMcp('food')" class="btn" style="margin-bottom: 0.5rem;">List Food Tools</button>
+            <button onclick="testMcp('im')" class="btn">List Instamart Tools</button>
+            <div id="results">Click a button above to test proxying.</div>
+        </div>
+    </div>
+
+    <script>
+        async function checkStatus() {
+            const res = await fetch('/auth/status');
+            const data = await res.json();
+            const badge = document.getElementById('status');
+            const loginBtn = document.getElementById('loginBtn');
+            const testDrive = document.getElementById('testDrive');
+
+            if (data.authenticated) {
+                badge.textContent = 'Authenticated';
+                badge.className = 'status-badge status-authenticated';
+                loginBtn.style.display = 'none';
+                testDrive.style.display = 'block';
+            } else {
+                badge.textContent = 'Not Authenticated';
+                badge.className = 'status-badge status-unauthenticated';
+                loginBtn.style.display = 'block';
+                testDrive.style.display = 'none';
+            }
+        }
+
+        async function testMcp(domain) {
+            const results = document.getElementById('results');
+            results.textContent = `Testing ${domain}...`;
+            try {
+                const res = await fetch(`/mcp/${domain}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        jsonrpc: "2.0",
+                        method: "list_tools",
+                        params: {},
+                        id: 1
+                    })
+                });
+                const data = await res.json();
+                results.textContent = JSON.stringify(data, null, 2);
+            } catch (err) {
+                results.textContent = 'Error: ' + err.message;
+            }
+        }
+
+        checkStatus();
+    </script>
+</body>
+</html>
